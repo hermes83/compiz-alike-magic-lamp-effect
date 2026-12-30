@@ -310,6 +310,22 @@ class AbstractCommonMagicLampEffect extends Clutter.DeformEffect {
         this.timerId.start();
     }
 
+    // The dock can grow, shrink or move while the window is on its way, so look up the icon's place again
+    follow_icon() {
+        let [success, icon] = this.actor.meta_window.get_icon_geometry();
+        if (!success) {
+            return;
+        }
+
+        if (this.iconPosition == St.Side.TOP || this.iconPosition == St.Side.BOTTOM) {
+            this.icon.x = icon.x - this.monitor.x;
+            this.icon.width = icon.width;
+        } else {
+            this.icon.y = icon.y - this.monitor.y;
+            this.icon.height = icon.height;
+        }
+    }
+
     destroy() {
         if (this.timerId) {
             if (this.newFrameEvent) {
@@ -435,8 +451,10 @@ class MagicLampMinimizeEffect extends AbstractCommonMagicLampEffect {
     on_tick_elapsed(timer, msecs) {
         if (Main.overview.visible) {
             this.destroy();
+            return;
         }
 
+        this.follow_icon();
         this.progress = timer.get_progress();
         this.k = this.progress <= this.split ? this.progress * (1 / 1 / this.split) : 1;
         this.j = this.progress > this.split ? (this.progress - this.split) * (1 / 1 / (1 - this.split)) : 0;
@@ -470,7 +488,8 @@ class MagicLampUnminimizeEffect extends AbstractCommonMagicLampEffect {
     on_tick_elapsed(timer, msecs) {
         if (Main.overview.visible) {
             this.destroy();
-        }   
+            return;
+        }
 
         this.progress = timer.get_progress();
         this.k = 1 - (this.progress > (1 - this.split) ? (this.progress - (1 - this.split)) * (1 / 1 / (1 - (1 - this.split))) : 0);
